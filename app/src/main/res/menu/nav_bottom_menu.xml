@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:id="@+id/navCurrent"
+        android:icon="@drawable/play_button"
+        android:title="Current" />
+    <item
+        android:id="@+id/navStats"
+        android:icon="@drawable/graph"
+        android:title="Stats" />
+    <item
+        android:id="@+id/navHistory"
+        android:icon="@drawable/clock"
+        android:title="History" />
+</menu>
