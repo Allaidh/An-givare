@@ -42,6 +42,8 @@ dependencies {
     implementation(libs.material)
     implementation(libs.viewpager2)
     implementation("com.github.woheller69:FreeDroidWarn:V1.+")
+    implementation(libs.room.runtime)
+    annotationProcessor(libs.room.compiler)
     testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)
