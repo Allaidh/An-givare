@@ -1,7 +1,10 @@
 package com.example.angivare;
 
+import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.graphics.Bitmap;
 import android.media.MediaMetadata;
 import android.media.session.MediaController;
@@ -16,15 +19,86 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.sql.Timestamp;
 import java.util.List;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 public class CurrentFragment extends Fragment {
+    private final BroadcastReceiver mediaReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            String title = intent.getStringExtra("title");
+            String artist = intent.getStringExtra("artist");
+            String album = intent.getStringExtra("album");
+            String genre = intent.getStringExtra("genre");
+
+            long duration = intent.getLongExtra("duration", 0);
+            long year = intent.getLongExtra("year", 0);
+
+            updateSongInfo(title, artist, album, duration, year, genre);
+
+        }
+    };
+
+    private void updateSongInfo(
+            String title,
+            String artist,
+            String album,
+            long duration,
+            long year,
+            String genre) {
+
+        View view = getView();
+        if (view == null) return;
+
+        TextView tvTitle = view.findViewById(R.id.tvTitle);
+        TextView tvArtist = view.findViewById(R.id.tvArtist);
+        TextView tvAlbum = view.findViewById(R.id.tvAlbum);
+        TextView tvDuration = view.findViewById(R.id.tvDuration);
+        TextView tvYear = view.findViewById(R.id.tvYear);
+        TextView tvGenre = view.findViewById(R.id.tvGenre);
+
+        tvTitle.setText(title != null ? title : "Unknown Title");
+        tvArtist.setText(artist != null ? artist : "Unknown Artist");
+        tvAlbum.setText(album != null ? album : "Unknown Album");
+
+        long minutes = TimeUnit.MILLISECONDS.toMinutes(duration);
+        long seconds = TimeUnit.MILLISECONDS.toSeconds(duration) % 60;
+
+        tvDuration.setText(String.format("%d:%02d", minutes, seconds));
+
+        tvYear.setText(year != 0 ? String.valueOf(year) : "Unknown Year");
+        tvGenre.setText(genre != null ? genre : "Unknown Genre");
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+
+        IntentFilter filter = new IntentFilter(
+                MediaListenerService.ACTION_MEDIA_CHANGED
+        );
+
+        requireContext().registerReceiver(
+                mediaReceiver,
+                filter,
+                Context.RECEIVER_NOT_EXPORTED
+        );
+    }
+
+    @Override
+    public void onStop() {
+        super.onStop();
+
+        requireContext().unregisterReceiver(mediaReceiver);
+    }
 
     public CurrentFragment() {
 
@@ -52,6 +126,8 @@ public class CurrentFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         Button btnZapisz = view.findViewById(R.id.btnZapisz);
         btnZapisz.setOnClickListener(v -> saveCurrentPlayingSong());
+
+
     }
 
     private void saveCurrentPlayingSong() {
@@ -102,6 +178,7 @@ public class CurrentFragment extends Fragment {
                 }
                 final Bitmap coverArt = cover;
 
+
                 Song song = new Song();
                 song.setTitle(title != null ? title : "Unknown Title");
                 song.setArtist(artist != null ? artist : "Unknown Artist");
@@ -112,6 +189,7 @@ public class CurrentFragment extends Fragment {
                 song.setCover(coverArt);
                 song.setTimestamp(System.currentTimeMillis());
 
+
                 Executors.newSingleThreadExecutor().execute(() -> {
                     if (coverArt != null) {
                         String coverPath = saveCoverImage(context.getApplicationContext(), coverArt, song.getTimestamp());
@@ -121,7 +199,7 @@ public class CurrentFragment extends Fragment {
                     AppDatabase.getInstance(context.getApplicationContext()).songDao().insert(song);
                     if (getActivity() != null) {
                         getActivity().runOnUiThread(() ->
-                            Toast.makeText(context, "Saved: " + song.getTitle(), Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "Saved: " + song.getTitle(), Toast.LENGTH_SHORT).show()
                         );
                     }
                 });
